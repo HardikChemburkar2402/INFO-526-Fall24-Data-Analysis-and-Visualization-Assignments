@@ -1,0 +1,338 @@
+---
+title: "HW 02"
+author: "Hardik Chemburkar"
+format: 
+  html:
+    embed-resources: true
+toc: true
+---
+
+```{r setup, include = FALSE}
+
+if(!require(pacman))
+  install.packages("pacman")
+pacman::p_load(ggplot,
+               janitor,
+               scales,
+               purrr,
+               stringr,
+               palmerpenguins,
+               readr,
+               dsbox,
+               viridis,
+               ggridges,
+               dplyr,
+               grid,
+               ggforce,
+               tidyr,
+               lubridate,
+               here,
+               fs)
+
+ggplot2::theme_set(ggplot2::theme_minimal(base_size = 14))
+options(warning = -1) 
+
+```
+
+## 1 - A new day, a new plot, a new geom
+
+```{r Question-1}
+data("edibnb")
+
+
+data_clean <- edibnb %>% 
+  filter(!is.na(neighbourhood)) %>%
+  arrange(review_scores_rating)
+
+ggplot(data_clean, aes(x = review_scores_rating,
+                       y = neighbourhood)) +
+  geom_density_ridges_gradient(scale = 2, rel_min_height = 0.01) +
+  labs(
+    title = "Ridgeline Plot",
+    x = "Review Scores Rating",
+    y = "Neighborhood"
+  ) +
+    scale_x_continuous(limits = c(50, 110), breaks = seq(50, 110, by = 20)) +
+  theme_minimal(base_size = 16) 
+
+
+```
+
+## 2 - Foreign Connected PACs
+
+```{r Question 2}
+# get a list of files with "Foreign Connected PAC" in their names
+list_of_files <- dir_ls(path = "./data", regexp = "Foreign Connected PAC")
+# Read all files and row bind them
+#keeping track of the file name in a new column called year
+pac <- read_csv(list_of_files, id = "year")
+
+#Cleaning the names.
+pac <- pac %>% clean_names()
+
+#extracting the year
+pac <- pac %>%
+  mutate(year = str_extract(year, "\\d{4}-(\\d{4})")) %>% 
+  mutate(year = str_extract(year, "\\d{4}$")) %>% 
+  mutate(year = as.numeric(year)) 
+
+
+#Separate the content
+pac <- pac %>%
+  separate(country_of_origin_parent_company, 
+           into = c("country_of_origin", "parent_company"), 
+           sep = "/", 
+           remove = TRUE) 
+
+# Combining and changing the names
+pac_party_contributions <- pac %>%
+  pivot_longer(cols = c(dems, repubs),  
+               names_to = "party",      
+               values_to = "amount") %>% 
+  mutate(party = recode(party, 
+                        "dems" = "Democrat", 
+                        "repubs" = "Republican"))
+
+#cleaning the 'amount' column
+pac_party_contributions <- pac_party_contributions %>%
+  mutate(amount = str_remove_all(amount, "[^0-9.]")) %>% 
+  mutate(amount = as.numeric(amount)) 
+
+# filter the data from UK
+pac_uk <- pac_party_contributions %>%
+  filter(country_of_origin == "UK")
+
+# grouping, and calculating contributions
+summary_contributions <- pac_uk %>%
+  group_by(year, party) %>%
+  summarise(total_amount = sum(amount, na.rm = TRUE)) %>%  
+  arrange(year, party)  
+
+# creating the  plot
+ggplot(summary_contributions, 
+       aes(x = year, 
+           y = total_amount, 
+           color = party)) +
+  geom_line(size = 1.2) +
+  ggtitle("Contributions to US Political Parties from UK-Connected PACs") +
+  labs(x = "Year", 
+       y = "Total amount", 
+       color = "Party") +
+  scale_color_manual(values = c("Democrat" = "blue", "Republican" = "red")) +
+  scale_y_continuous(labels = dollar_format(scale = 1e-6, suffix = "M")) +
+  theme_minimal() +
+  theme(legend.position = c(0.90, 0.15)) +
+  theme(axis.title.x = element_text(hjust = 0, vjust = 0),  
+        axis.title.y = element_text(hjust = 0, vjust = 1, angle = 90 )) + 
+  theme(plot.caption = element_text(hjust = 0.95, vjust = 0, face = "italic")) +
+  labs(caption = "Source: OpenSecrets.org")
+
+
+
+
+
+##For a different country
+
+# filter the data 
+pac_germany <- pac_party_contributions %>%
+  filter(country_of_origin == "Germany")
+
+# group it and calculate
+summary_contributions <- pac_germany %>%
+  group_by(year, party) %>%
+  summarise(total_amount = sum(amount, na.rm = TRUE)) %>%  
+  arrange(year, party)  
+
+ggplot(summary_contributions, 
+       aes(x = year, 
+           y = total_amount, 
+           color = party)) +
+  geom_line(size = 1.2) +
+  ggtitle("Contributions to US Political Parties from Germany-Connected PACs") +
+  labs(x = "Year", 
+       y = "Total amount", 
+       color = "Party") +
+  scale_color_manual(values = c("Democrat" = "blue", 
+                                "Republican" = "red")) +
+  scale_y_continuous(labels = dollar_format(scale = 1e-6, 
+                                            suffix = "M")) +
+  theme_minimal() +
+  theme(legend.position = c(0.90, 0.15)) +
+  theme(axis.title.x = element_text(hjust = 0, vjust = 0),  
+        axis.title.y = element_text(hjust = 0, vjust = 1, angle = 90 )) + 
+  theme(plot.caption = element_text(hjust = 0.95, vjust = 0, face = "italic")) +
+  labs(caption = "Source: OpenSecrets.org")
+```
+
+
+
+## 3 - Median housing prices in the US
+
+```{r Question 3}
+
+# Step 1: Read in the datasets using here()
+median_housing <- read_csv(here("data", "median-housing.csv"))
+recessions <- read_csv(here("data", "recessions.csv"))
+
+# Step 2: Clean and prepare the median housing data
+median_housing <- median_housing %>%
+  rename(date = DATE, price = MSPUS)  # Rename columns
+
+# Step 3: Ensure recession dates are in Date format
+recessions <- recessions %>%
+  mutate(
+    Peak = ymd(Peak),
+    Trough = ymd(Trough)
+  )
+
+# Step 4: Plot 1 - Line plot for median housing prices over time
+plot1 <- ggplot(median_housing, aes(x = date, y = price)) +
+  geom_line(color = "blue", size = 0.8) +
+  labs(
+    title = "Median sales price of houses sold in the United States",
+    subtitle = "Not seasonally adjusted",
+    x = "Date",
+    y = "Dollars",
+    caption = "Sources: Census; HUD"
+  ) +
+  scale_y_continuous(labels = dollar_format()) +
+  theme_minimal()
+
+# Step 5: Plot 2 - Line plot with shaded recession areas
+plot2 <- ggplot(median_housing, aes(x = date, y = price)) +
+  geom_line(color = "blue", size = 0.8) +
+  geom_rect(
+    data = recessions,
+    inherit.aes = FALSE,  # Avoid inheriting incorrect aesthetics
+    aes(xmin = Peak, xmax = Trough, ymin = -Inf, ymax = Inf),
+    fill = "grey", alpha = 0.5
+  ) +
+  scale_x_date(
+    limits = c(as.Date("1960-01-01"), max(median_housing$date)),  # Limit x-axis to 1960 onward
+    date_labels = "%Y"  # Show only the year in x-axis labels
+  ) +
+  labs(
+    title = "Median sales price of houses sold in the United States",
+    subtitle = "Not seasonally adjusted",
+    x = "Date",
+    y = "Dollars",
+    caption = "Shaded areas indicate U.S. recessions\nSources: Census; HUD"
+  ) +
+  scale_y_continuous(labels = scales::dollar_format()) +  # Format y-axis labels as dollars
+  theme_minimal()
+
+# Step 6: Subset data for 2019 and 2020
+housing_subset <- median_housing %>%
+  filter(year(date) %in% c(2019, 2020)) %>%
+  mutate(
+    year = year(date),
+    quarter = paste0("Q", quarter(date))
+  )
+
+
+median_subset <- median_housing %>%
+  filter(between(year(date), 2019, 2020)) %>%  
+  mutate(year = year(date),   
+         quarter = case_when( month(date) %in% 1:3  ~ "Q1",  
+                              month(date) %in% 4:6  ~ "Q2",  
+                              month(date) %in% 7:9  ~ "Q3",  
+                              month(date) %in% 10:12 ~ "Q4"))
+# Step 7: Plot 3 - Median housing prices by quarter for 2019 and 2020
+plot3 <- ggplot(median_subset, aes(x = interaction(quarter, year), y = price, group = 1)) + 
+  geom_path(color = "#4169E1") +
+  geom_point(color = "#4169E1", fill = "white", shape = 21) + 
+  scale_y_continuous(labels = label_currency(prefix = element_blank()), n.breaks = 4) + 
+  coord_cartesian(ylim = c(300000, 360000), expand = FALSE, clip = "off") +
+  annotate(geom = "text", x = seq_len(nrow(median_subset)), y = -Inf, label = median_subset$quarter, size = 3,     vjust = 2.5) + 
+  annotate(geom = "text",
+           x = 2.5 + 4 * (0:1), y = -Inf, label = unique(median_subset$year),
+           size = 5, vjust = 3) + 
+  theme_bw() + 
+  theme(panel.border = element_rect(color = "lightgrey"),
+        axis.ticks = element_blank(), axis.text.x = element_blank(),
+        plot.margin = unit(c(1, 1, 3, 1), "lines")) +
+  labs(x = element_blank(), y = "Dollars")
+
+# Step 8: Print the plots to visualize them
+print(plot1)  # Plot 1: Median housing prices over time
+print(plot2)  # Plot 2: Housing prices with recession shading
+print(plot3)  # Plot 3: 2019-2020 prices by quarter
+```
+
+
+## 4 - Expect More. Plot More.
+
+```{r}
+
+# Step 1: Create a tibble to represent the circles in the Target logo
+# Each row is a circle with specified x, y coordinates and size (radius)
+
+
+circles <- tibble::tibble(
+  x = c(0, 0, 0),
+  y = c(0, 0, 0),
+  r = c(7, 5, 3)
+)
+
+ggplot() +
+  
+  geom_circle(data = circles %>% filter(r == 7), aes(x0 = x, y0 = y, r = r), fill = "#CC0000", color = NA) +
+  geom_circle(data = circles %>% filter(r == 5), aes(x0 = x, y0 = y, r = r), fill = "white", color = NA) +
+  geom_circle(data = circles %>% filter(r == 3), aes(x0 = x, y0 = y, r = r), fill = "#CC0000", color = NA) +
+  annotate("text", x = 0, y = -9, label = "TARGET", size = 10, color = "#CC0000", hjust = 0.5,fontface = "bold") +
+  annotate("text", x = 3.5, y = -9.5, label = "®", size = 10, color = "#CC0000", hjust = 0.5) +
+  coord_fixed()+
+  theme_void()
+
+# Got the logo color from https://brandpalettes.com/target-color-codes/
+```
+
+First, I drew a circle and added custom text using two libraries: "force" and "grid". Then I created my own dataset by setting x and y to "0" so that the circles are centred, and r is the radius with equal intervals between. After that, I mapped three distinct circles with varying radiuses to construct the goal logo.Then I just modified the text, used coord_fixed() to set the aspect ratio, and theme_void() to eliminate the axis lines.
+
+## 5 - Mirror, mirror on the wall, who’s the ugliest of them all?
+
+```{r}
+
+ggplot(data = penguins) +
+  #Used Double encoding(shape and color) for more accessibility (Got the idea from the course website Lec-11)
+  geom_point(aes(x = bill_length_mm, y = bill_depth_mm, color = species,shape = species),size = 3, width = 0.3, height = 0.3, stroke = 2,alpha = 0.55) +  # Alpha is used to separate the elements
+  scale_color_viridis_d() +  # Using a colour blind template
+  scale_size_continuous(range = c(2, 6)) +  # Adjusting point sizes for better visualization
+  labs(title = "Default Setting Plot",
+       x = "Bill Length",
+       y = "Bill Depth",
+       color = "Species",
+       shape = "Species") +
+  # Keeping plot labels and annotations similarly sized as the rest of the text (got it from the course website Lec-11)
+  theme_set(ggplot2::theme_minimal(base_size = 16)) +  
+  theme(plot.title = element_text(hjust = 0.5, face = "bold"))
+
+
+```
+
+```{r Ugly PLot}
+ggplot(data = penguins, aes(x = bill_length_mm, y = bill_depth_mm, color = species)) +
+  geom_point(size = 6, shape = 23, fill = "black", stroke = 2) +
+  geom_line(aes(group = species, linetype = species), size = 2)+
+  labs(title = "Ugly Plot",
+       x = "Bill",
+       y = "Bill") +
+  scale_color_manual(values = c("red", "lightgreen", "yellow")) +
+  theme(
+# Got all the worst colours for a visualisation from "https://www.artworkflowhq.com/resources/7-worst-color-combinations-you-need-to-avoid"
+    panel.background = element_rect(fill = "brown", colour = "orange", size = 7),
+    plot.background = element_rect(fill = "yellow", colour = "lightgreen", size = 10),
+    panel.grid.major = element_line(size = 3, color = "red"), 
+    panel.grid.minor = element_line(size = 2, color = "green"),
+  # Got worst fonts from "https://www.digitalsilk.com/digital-trends/most-hated-fonts-of-all-time/"
+    axis.title.x = element_text(size = 35, family = "Gill Sans", colour = "purple"),
+    axis.title.y = element_text(size = 35, family = "Bradley Hand", colour = "blue"),
+    plot.title = element_text(size = 45, family = "Papyrus", colour = "red", hjust = 0.1),
+    axis.text.x = element_text(size = 20, angle = 45, colour = "green"),
+    axis.text.y = element_text(size = 20, angle = 315, colour = "purple"),
+    legend.background = element_rect(fill = "black", colour = "white", size = 5),
+    legend.title = element_text(size = 25, face = "bold", colour = "yellow"),
+    legend.text = element_text(size = 20, colour = "lightblue"),
+    legend.position = "bottom"
+  )
+```
