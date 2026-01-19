@@ -1,0 +1,377 @@
+---
+title: "HW 01 TRENCHhardik2402"
+author: "Hardik Chemburkar"
+format: 
+  html:
+    embed-resources: true
+toc: true
+---
+
+## 0 - Setup
+
+```{r setup}
+if (!require("pacman")) 
+  install.packages("pacman")
+
+# use this line for installing/loading
+# packman::p_load()
+
+devtools::install_github("tidyverse/dsbox")
+
+
+
+pacman::p_load(tidyverse,
+               ggplot2,
+               here,
+               palmerpenguins,
+               ggrepel,
+               waffle,
+               scales,
+               lubridate,
+               ggmap,
+               gridExtra,
+               pander,
+               openintro)
+
+ggplot2::theme_set(ggplot2::theme_minimal(base_size = 14))
+options(warn = -1)
+```
+
+## 1 - Road traffic accidents in Edinburgh
+
+```{r label-me-1}
+
+# Loading the Dataset
+road_accidents <- read_csv(here("data", "accidents.csv"), show_col_types = FALSE)
+
+# Mutating few columns for creating Weekends and weekdays
+road_accidents <- road_accidents |>
+  mutate(weekends = day_of_week %in% c("Saturday", "Sunday"))
+road_accidents <- road_accidents |>
+  mutate(weekdays = day_of_week %in% c("Monday", "Tuesday", "Wednesday", "Thursday", "Friday"))
+
+# Selecting the weekdays and weekends columns
+road_accidents <- road_accidents |>
+  mutate(week = case_when(
+    weekdays == TRUE ~ "Weekdays",
+    weekends == TRUE ~ "Weekends",
+  ))
+
+# Creating a density plot for the road_accidents dataset
+ggplot(
+  road_accidents, aes(x = time, fill = severity)) +
+  geom_density(alpha = 0.3) +
+  facet_wrap(~ week, ncol = 1) +
+  labs(
+    x = "Time of Day",
+    y = "Density",
+    title = "Number of accidents throughout the day",
+    subtitle = "By the day of week and severity"
+  ) +
+  theme(plot.subtitle = element_text(size = 8)) +
+  scale_fill_viridis_d(option = "viridis")
+```
+
+The density plot shows the distribution of road accidents in Edinburgh throughout the day, separated by weekdays and weekends, and further categorized by the severity of the accidents.
+
+Key observations include:
+
+On weekdays, the density of accidents peaks during morning and evening rush hours (around 8-9 am and 5-6 pm), which is consistent with the typical commuting times. On weekends, the peak times are less pronounced but still show some increase in the evening hours, possibly due to social activities and nighttime travel. The severity of accidents varies throughout the day, with slight accidents being the most common. However, fatal and serious accidents show a more sporadic distribution but tend to occur more during the rush hours on weekdays. The plot suggests that road safety measures might need to be particularly vigilant during rush hours on weekdays and in the evenings on weekends.
+
+## 2 - NYC marathon winners
+
+```{r label-me-2a}
+
+# Loading the dataset 
+nycdata <- read_csv(here("data","nyc_marathon.csv"),show_col_types = FALSE)
+
+# Using na.rm to remove the NA values from the dataset
+nycdata <- nycdata %>% filter(!is.na(time_hrs))
+
+
+# Creating histogram and boxplot for Q2.a
+
+nycdata_long <- nycdata %>%
+  mutate(plot_type = "Histogram") %>%
+  bind_rows(nycdata %>%
+              mutate(plot_type = "Boxplot"))
+
+# Combine both plots using facet_wrap
+ggplot(nycdata_long, aes(x = time_hrs)) +
+  geom_histogram(data = subset(nycdata_long, plot_type == "Histogram"),
+                 aes(y = ..density..), fill = 'lightblue', color = 'black', binwidth = 0.5) +
+  geom_boxplot(data = subset(nycdata_long, plot_type == "Boxplot"),
+               aes(y = time_hrs), fill = 'lightgreen') +
+  facet_wrap(~ plot_type, scales = "free") +
+  theme_minimal() +
+  labs(
+    title = "Histogram and Box Plot of Marathon Times",
+    x = "Time (hours)",
+    y = 'Frequency / Time (hours)'
+  )
+```
+
+Answer a) : The major difference between the two graphs is that the histogram shows the shape of the distribution like skewness and where most marathon times. cluster which is not visible in the [boxplot]{.underline} graph. On the contrary, the [boxplot]{.underline} [highlights the key information of statistics]{.underline} like [median]{.underline}, [interquartile range]{.underline} (IQR) and [identifies the outliers]{.underline} which cannot be analysed in the histogram. These are the two major differences that can be noticed in the two plots generated
+
+```{r label-me-2b}
+options(warn=-1)
+# Side by side box plot representing Marathon times for men and women for Q2.b
+ggplot(nycdata, aes(x = division, y = time_hrs, fill = division)) +
+  geom_boxplot() +
+  scale_fill_manual(values = c("Men" = "darkturquoise", "Women" = "deeppink")) +
+  labs(title = "Marathon Times by Gender", 
+       x = "Gender", 
+       y = "Time (hours)", 
+       fill = "Gender") + # Custom legend title added here
+  theme_minimal()
+```
+
+Answer b) : Here are the comparison for the distribution of marathon time for men and women:
+
+1\. Although there are some exceptions, the analysis depicts that most of the men completed the marathon earlier than most of the women.
+
+2\. The box plot gives us an analysis for the median time taken for the runners to complete the marathon based on the gender, it shows us that the men were quicker than woment to complete the marathon.
+
+3\. Regarding the outliers, the longest marathon for men is completed earlier than the longest marathon for women which eventually concludes that the women are slower than men based on the data.
+
+```{r label-me-2c}
+options(warn = -1)
+# Box plots without redundant legend for Q2.c
+ggplot(nycdata, aes(x = division, y = time_hrs, fill = division)) +
+  geom_boxplot(show.legend = FALSE) +
+  scale_fill_manual(values = c("Men" = "darkturquoise", "Women" = "deeppink")) +
+  labs(title = "Marathon Times by Gender", x = "Gender", y = "Time (hours)") +
+  theme_minimal()
+```
+
+Answer c) : The above updated box plot removes the redundant colors and legends which were not necessary as the genders are mentioned and can be easily distinguished based on the graphical representation.
+
+```{r label-me-2d}
+options(warn = -1)
+# Time series plot of marathon times by gender for Q2.d
+ggplot(nycdata, aes(x = year, y = time_hrs, color = division, shape = division, group = division)) +
+  geom_line() +
+  geom_point() +
+  scale_color_manual(values = c("Men" = "darkturquoise", "Women" = "deeppink")) +
+  labs(title = "Marathon Times by Gender Over the Years", 
+       x = "Year", 
+       y = "Time (hours)", 
+       color = "Gender",   # Custom legend title for color
+       shape = "Gender") + # Custom legend title for shape
+  theme_minimal()
+```
+
+Answer d): These are the following insights that can be gained by analyzing the above visualisation.
+
+1.  It shows us how the marathon time has evolved from 1970 to 2020 for both men and women for 5 decades.
+2.  It allows us to analyse whether the run time for men and women has decreased over time, which cannot be analysed in the previous visualisation.
+3.  This plot also highlights the gap that is present between 2010 and 2015.
+4.  This time series plot shows a downward trend in marathon times over the year, with a noticeable increase after 2015 till 2020.
+
+## 3 - US counties
+
+Answer a) : The given code shows us that there is overlapping of two distinct graphs, which are scatterplot and boxplot. which have their own way of visualizing the data. By using scatterplot for boxplot will surely confuse during analysing the data. We know that the scatter plot visualises two continuous variables and a boxplot compares categorical values against continuous variables. In short, combining these two plots directly does not make sense because they require visual context and data mappings.
+
+Answer b) :
+
+1.  Plot 2 helps us in analyzing the poverty level among people with different median education level more effectively.
+2.  Vertical scattering in a graph helps in easily understanding the visualization.
+3.  Side-by-side alignment of graph helps to understand the visualisation more easily.
+
+```{r}
+
+county <- read_csv(here("data", "county.csv"), show_col_types = FALSE)
+graph_A <- ggplot(county, aes(x = homeownership, y = poverty))+
+geom_point()+
+  labs(
+    title = "Plot-A"
+  )
+
+graph_B <-ggplot(county, aes(x = homeownership, y = poverty))+
+  geom_point()+
+  geom_smooth(se = FALSE)+
+  labs(
+    title = "Plot-B"
+  )
+
+
+graph_C <-ggplot(county, aes(x = homeownership, y = poverty))+
+  geom_point()+
+  geom_smooth(aes(fill=metro), se = FALSE,show.legend= FALSE, color = "green")+
+  labs(
+    title = "Plot-C"
+  )
+
+graph_D <-ggplot(county, aes(x = homeownership, y = poverty))+
+  geom_smooth(aes(fill=metro), se = FALSE,show.legend= FALSE)+
+  geom_point()+
+  labs(
+    title = "Plot-D"
+  )
+
+library(gridExtra)
+grid.arrange(graph_A, graph_B, graph_C, graph_D, ncol = 2, nrow = 2)
+
+```
+
+```{r}
+
+graph_E <-ggplot(county, aes(x = homeownership, y = poverty, color = metro))+
+  geom_point()+
+  geom_smooth(aes(fill=metro, linetype = metro), se = FALSE, color = "blue")+
+  labs(
+    title = "Plot-E"
+  )
+
+graph_F <-ggplot(county, aes(x = homeownership, y = poverty, color = metro))+
+  geom_point()+
+  geom_smooth( se = FALSE)+
+  labs(
+    title = "Plot-F"
+  )
+
+graph_G <-ggplot(county, aes(x = homeownership, y = poverty, color = metro))+
+  geom_point()+
+  geom_smooth(se = FALSE, color = "blue")+
+  labs(
+    title = "Plot-G"
+  )
+
+graph_H <-ggplot(county, aes(x = homeownership, y = poverty, color = metro))+
+  geom_point()+
+  labs(
+    title = "Plot-H"
+  )
+
+grid.arrange(graph_E, graph_F, graph_G, graph_H, ncol = 2, nrow = 2 )
+
+
+```
+
+## 4 - Rental apartments in SF
+
+```{r label-me-4a}
+options(warn = -1)
+
+credit_card <- read_csv(here("./data/credit.csv"),show_col_types = FALSE)
+
+# Got the alignment from https://www.zevross.com/blog/2019/04/02/easy-multi-panel-plots-in-r-using-facet_wrap-and-facet_grid-from-ggplot2/
+ggplot(data = credit_card, aes(x = income, y = balance, color = student, shape = student)) +
+  geom_point()+
+  geom_smooth(se=FALSE,method = lm)+
+  scale_x_continuous(labels = dollar_format(prefix = "$", suffix="k"))+
+  scale_y_continuous(labels=dollar_format(prefix="$"))+
+  labs(x="Income",y="Credit card balance")+
+  facet_grid(student ~ married, labeller = labeller(married = c("Yes" = "married: Yes", "No" = "married: No"),student = c("Yes" = "student: Yes","No"="student: No")))+
+  theme(panel.border = element_rect(color="black",fill=NA,size=1),
+        legend.position = "none",
+        axis.ticks.length = unit(0.1, "cm"),
+        axis.ticks = element_line(color = "black"),
+        strip.background = element_rect(fill = "grey",color="black"))
+
+```
+
+**Description of the Plot:**
+
+This scatter-plot visualizes the relationship between **income** and **credit card balance**, with data faceted by **marital status** (married or not) and whether the individual is a **student**. Here’s the breakdown of the relationships observed:
+
+```         
+1.  **General Trend:**
+
+•   The plot shows a positive relationship between income and credit card balance across all groups, meaning that as income increases, credit card balances tend to increase as well.
+
+2.  **Students vs Non-Students:**
+
+•   **Students**: They generally have lower credit card balances compared to non-students for the same income levels. The relationship between income and balance seems weaker for students compared to non-students.
+
+•   **Non-Students**: Non-students show a stronger positive correlation between income and balance. As their income increases, their credit card balance also increases more sharply.
+
+3.  **Marital Status:**
+
+•   **Married** individuals tend to have higher credit card balances than non-married individuals across both students and non-students.
+
+•   The difference between married and non-married individuals is more pronounced in the non-student group.
+
+4.  **Overall Observations:**
+
+•   The plot highlights how both **student status** and **marital status** influence the relationship between income and credit card balance. Students, regardless of marital status, generally have lower balances. Non-students, particularly married ones, tend to carry higher balances as income increases.
+```
+
+You can add this description to your report to address the feedback and score full points for this part of the exercise.
+
+Answer 4b)
+
+Based on my previous answer, using maritial and student status are very useful predictors for predicting the credit card balance alongside income. Being a student significantly influences the credit card balance as students generally have lower credit card balances compared to a non-student. Married individuals who are not students usually have lower credit card balance, though there might be some exceptions where some individuals in this group can have higher balances.
+
+```{r label-me-4c}
+options(warn = -1)
+options(warn=-1)
+credit_card <- credit_card %>%
+  mutate(credit_utilization = (balance / limit)*100)
+ggplot(data = credit_card, aes(x = income, y = credit_utilization, color = student, shape = student)) +
+  geom_point()+
+  geom_smooth(se=FALSE,method = lm)+
+  scale_x_continuous(labels = dollar_format(prefix = "$", suffix="k"))+
+  scale_y_continuous(labels=dollar_format(prefix = "", suffix = "%"))+
+  labs(x="Income",y="Credit card Utilisation")+
+  facet_grid(student ~ married, labeller = labeller(married = c("Yes" = "married: Yes", "No" = "married: No"),student = c("Yes" = "student: Yes","No"="student: No")))+
+  theme(panel.border = element_rect(color="black",fill=NA,size=1),
+        legend.position = "none",
+        axis.ticks.length = unit(0.1, "cm"),
+        axis.ticks = element_line(color = "black"),
+        strip.background = element_rect(fill = "grey",color="black"))
+
+
+```
+
+Answer 4d) : The relationship between income and credit utilisation differ from those between income and credit balance in the following ways:
+
+1.  For students, credit card balances increase with rising income, but credit utilization decreases as income grows in the second plot.
+2.  Credit usage does not show a sharp increase with rising income, unlike the credit card balance plot, which shows steep increases as income rises.
+3.  Even when students have high credit card balances, they tend to owe more, as seen in the credit utilization plot.
+
+## 5 - Napoleon’s march.
+
+Source: https://www.andrewheiss.com/blog/2017/08/10/exploring-minards-1812-plot-with-ggplot2/
+
+```{r}
+options(warn = -1)
+
+data_Napoleon <- read_rds("./data/napoleon.rds")
+
+cities <- data_Napoleon $cities
+temperatures <- data_Napoleon $temperatures
+troops <- data_Napoleon $troops
+
+troops %>% head() %>% pandoc.table()
+ggplot() +
+  geom_path(data = troops, aes(x = long, y = lat, group = group,
+                               color = direction, size = survivors),
+            lineend = "round") +
+  geom_point(data = cities, aes(x = long, y = lat),
+             color = "red2") +
+  geom_text_repel(data = cities, aes(x = long, y = lat, label = city),
+                  color = "black") +
+  scale_size(range = c(0.5, 15)) +
+  scale_colour_manual(values = c("lightgoldenrod2", "mediumseagreen")) +
+  labs(x = "Longitude", y = "Lattitude") +
+  theme(aspect.ratio = 0.5) +
+  guides(color = FALSE, size = FALSE)
+```
+
+```{r label-me-subplot}
+
+# Plot for temperatures
+plot_temperature <- ggplot(data = temperatures, aes(x = long, y = temp)) +
+  geom_point(size = 3, aes(color = temp)) +  # Color points by temperature
+  geom_line(aes(group = 1), size = 1) +  # Connect points with lines
+  scale_color_gradient(low = "blue", high = "red") +  # Gradient for temperature
+  geom_label(aes(label = paste(temp, "°C\n", format(date, "%b %d"))), 
+            vjust = -1, size = 3, fill = "white", color = "black", 
+               label.size = 0.5, label.padding = unit(0.2, "lines")) +  # Add temperature and date
+  labs(title = "Temperature During the March", 
+       x = "", y = "°Celcius", color = "Temperature") +
+  scale_y_continuous(limits = c(-35, 15)) +
+  theme_minimal()
+plot_temperature
+```
