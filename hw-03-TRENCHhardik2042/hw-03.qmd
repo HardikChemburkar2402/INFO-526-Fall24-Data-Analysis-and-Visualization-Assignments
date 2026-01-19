@@ -1,0 +1,514 @@
+---
+title: "HW 03"
+author: "Hardik Chemburkar"
+format:
+  html:
+    embed-resources: true
+toc: true
+---
+
+```{r setup}
+
+if (!require("pacman")) 
+  install.packages("pacman")
+
+pacman::p_load(ggplot2,
+               grid,
+               here,
+               readr,
+               dplyr,
+               scales,
+               dsbox,
+               tidyverse,
+               janitor,
+               lubridate,
+               tibble,
+               ggpubr,
+               ggimage,
+               forcats,
+               openintro,
+               broom,
+               distributional,
+               ggdist,
+               ggimage,
+               flametree,
+               magick,
+               hrbrthemes,
+               palmerpenguins)
+options(warning = -1) 
+
+```
+
+## 1 - Du Bois challenge.
+
+```{r}
+#| label: Question 1
+
+# Import the income data from a specific directory using the 'here' function for path handling
+income_data <- read.csv(here("data", "income.csv"))
+
+# Load an image using magick package to use as background in the plot
+background_image <- magick::image_read("./images/parchmentpaper.jpg")
+
+# Reshape the income data to a longer format for easier analysis
+reshaped_income <- income_data %>%
+  pivot_longer(
+    cols = c("Rent", "Food", "Clothes", "Tax", "Other"),  # Columns to reshape
+    names_to = "Expenditure",  # New column for types of expenditure
+    values_to = "Percentage"  # New column for values
+  )
+<<<<<<< HEAD
+
+# Clean and enhance data by converting percentage strings to numbers and defining categories
+enhanced_income <- reshaped_income %>%
+  mutate(
+    Percentage = as.numeric(str_remove(Percentage, "%")),  # Remove '%' and convert to numeric
+    Label = str_c(Class, "| $", Average_Income),  # Create a label combining class and average income
+    Average_Income = as.numeric(Average_Income),  # Ensure average income is numeric
+    Status = case_when(  # Categorize income levels
+      Average_Income >= 139 & Average_Income <= 249.45 ~ "POOR",
+      Average_Income >= 335.66 & Average_Income <= 433.82 ~ "FAIR",
+      Average_Income >= 547 & Average_Income <= 880 ~ "COMFORTABLE",
+      TRUE ~ "WELL-TO-DO"
+    )
+  )
+
+=======
+
+# Clean and enhance data by converting percentage strings to numbers and defining categories
+enhanced_income <- reshaped_income %>%
+  mutate(
+    Percentage = as.numeric(str_remove(Percentage, "%")),  # Remove '%' and convert to numeric
+    Label = str_c(Class, "| $", Average_Income),  # Create a label combining class and average income
+    Average_Income = as.numeric(Average_Income),  # Ensure average income is numeric
+    Status = case_when(  # Categorize income levels
+      Average_Income >= 139 & Average_Income <= 249.45 ~ "POOR",
+      Average_Income >= 335.66 & Average_Income <= 433.82 ~ "FAIR",
+      Average_Income >= 547 & Average_Income <= 880 ~ "COMFORTABLE",
+      TRUE ~ "WELL-TO-DO"
+    )
+  )
+
+>>>>>>> ff7e1c6d2e67268ba886ebfbea1581d1ae908e86
+# Filter data to include only significant percentages for visualization
+filtered_income <- enhanced_income %>%
+  filter(Percentage >= 1)
+
+# Prepare the graphical object (grob) for the background image
+background_grob <- rasterGrob(as.raster(background_image), width = unit(1, "npc"), height = unit(1, "npc"))
+
+# Define text color based on expenditure type
+filtered_income$color_vector <- ifelse(filtered_income$Expenditure == "Rent", "white", "black")
+
+# Create a bar plot with the processed data
+income_plot <- ggplot(filtered_income, aes(
+  x = fct_rev(fct_inorder(Label)), 
+  y = Percentage, 
+  fill = fct_rev(fct_inorder(Expenditure))
+)) +
+  coord_flip() +
+  geom_bar(stat = "identity", alpha = 0.7, color = "grey", width = 0.8) +
+  scale_fill_manual(
+    values = c("black", "purple", "pink", "darkgrey", "white"),
+    breaks = c("Rent", "Food", "Clothes", "Tax", "Other")
+  ) +
+  geom_text(
+    aes(label = str_c(Percentage, "%"), color = color_vector), 
+    size = 3, 
+    hjust = 0.5, 
+    position = position_stack(vjust = 0.5)
+  ) +
+  scale_color_identity() +
+  labs(
+    x = NULL, 
+    y = NULL, 
+    title = "Income and Expenditure of 150 Negro Families in Atlanta, GA, USA."
+  ) +
+  theme_minimal() +
+  theme(
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    panel.border = element_blank(),
+    legend.position = "none",
+    plot.title = element_text(hjust = 1.5, size = 14, face = "bold"),
+    plot.background = element_blank()
+  ) +
+  annotate(
+    "text", 
+    x = 1:7,
+    y = c(102, 102.7, 102.7, 102.8, 102.8, 104, 102.8), 
+    label = c("WELL\n-TO-DO", "COMFORT\n-ABLE", "COMFORT\n-ABLE", "FAIR", "FAIR", "POOR", "POOR"), 
+    size = 2.5, 
+    color = "black", 
+    fontface = "bold"
+  )
+
+# Combine the background and the plot
+grid::grid.newpage()         
+grid::grid.draw(background_grob)    
+print(income_plot, newpage = FALSE)
+```
+
+## 2 - COVID survey - interpret
+
+•	Overall, despite some concerns about side effects, most respondents believe the vaccine is safe and feel it enhances their safety at work, aligning with general public sentiment towards new vaccines.
+
+•	Among students, medical students display a higher trust in vaccine safety and information compared to nursing students, possibly due to their deeper exposure to scientific content.
+
+•	Trust levels in vaccine information vary by gender, with non-binary individuals showing less trust, whereas women tend to trust more than men, reflecting established social dynamics.
+
+•	Vaccinated people acknowledge the vaccine’s benefits but remain wary of side effects, and the unvaccinated show uncertainty, demonstrating varied levels of acceptance and skepticism.
+
+•	A majority trusts the vaccine’s effectiveness in ensuring workplace safety, and most would recommend vaccination despite health and safety concerns.
+
+•	Concerns about vaccine safety are more pronounced among those over 30 and those from immigrant backgrounds.
+
+•	Those yet to receive the vaccine have diverse opinions, influenced by their economic or health situations.
+
+•	There is a range of opinions on vaccine safety among students from different ethnic backgrounds and non-binary individuals, often showing divergent and inconsistent views.
+
+## 3 - COVID survey - reconstruct
+
+```{r}
+#| label: Question 3
+#| fig-width: 25
+#| fig-height: 20
+
+
+# Step 1: Load data
+survey_data <- read_csv("data/covid-survey.csv", skip = 1)
+print(dim(survey_data))
+
+# Step 2: Remove rows with all missing data for certain columns
+survey_data <- survey_data |>
+  filter(!if_all(exp_profession:resp_trust_info, is.na))
+print(dim(survey_data))
+
+# Step 3: Recode demographic and vaccination status variables
+survey_data <- survey_data |>
+  mutate(
+    exp_profession = case_when(
+      exp_profession == 0 ~ "Medical",
+      exp_profession == 1 ~ "Nursing"
+    ),
+    exp_flu_vax = case_when(
+      exp_flu_vax == 0 ~ "No",
+      exp_flu_vax == 1 ~ "Yes"
+    ),
+    exp_gender = case_when(
+      exp_gender == 0 ~ "Male",
+      exp_gender == 1 ~ "Female",
+      exp_gender == 3 ~ "Non-binary third gender",
+      exp_gender == 4 ~ "Prefer not to say"
+    ),
+    exp_race = case_when(
+      exp_race == 1 ~ "American Indian / Alaskan Native",
+      exp_race == 2 ~ "Asian",
+      exp_race == 3 ~ "Black / African American",
+      exp_race == 4 ~ "Native Hawaiian / Other Pacific Islander",
+      exp_race == 5 ~ "White"
+    ),
+    exp_ethnicity = case_when(
+      exp_ethnicity == 1 ~ "Hispanic / Latino",
+      exp_ethnicity == 2 ~ "Non-Hispanic/Non-Latino"
+    ),
+    exp_age_bin = case_when(
+      exp_age_bin == 0 ~ "<20",
+      exp_age_bin == 20 ~ "21-25",
+      exp_age_bin == 25 ~ "26-30",
+      exp_age_bin == 30 ~ ">30"
+    ),
+    exp_already_vax = case_when(
+      exp_already_vax == 0 ~ "No",
+      exp_already_vax == 1 ~ "Yes"
+    )
+  ) 
+print(dim(survey_data))
+
+# Step 4: Reshape the data to a long format
+covid_survey_longer <- survey_data |>
+  pivot_longer(
+    cols = starts_with("exp_"),
+    names_to = "explanatory",
+    values_to = "explanatory_value"
+  ) |>
+  filter(!is.na(explanatory_value)) |>
+  pivot_longer(
+    cols = starts_with("resp_"),
+    names_to = "response",
+    values_to = "response_value"
+  )
+
+# Step 5: Calculate group-wise summary statistics
+covid_survey_summary_stats_by_group <- covid_survey_longer |>
+  group_by(explanatory, explanatory_value, response) |>
+  summarise(
+    mean = round(mean(response_value, na.rm = TRUE), 2),
+    low = round(quantile(response_value, probs = 0.1, na.rm = TRUE), 0),
+    high = quantile(response_value, probs = 0.9, na.rm = TRUE),
+    .groups = "keep"
+  )
+
+# Step 6: Calculate summary statistics for all responses
+covid_survey_summary_stats_all <- covid_survey_longer |>
+  group_by(response) |>
+  summarise(
+    mean = round(mean(response_value, na.rm = TRUE), 2),
+    low = round(quantile(response_value, probs = 0.1, na.rm = TRUE), 0),
+    high = quantile(response_value, probs = 0.9, na.rm = TRUE),
+    explanatory = "All",
+    explanatory_value = as.factor(""),
+    .groups = "keep"
+  )
+
+# Combine the two summaries
+covid_survey_summary_stats <- bind_rows(covid_survey_summary_stats_all, covid_survey_summary_stats_by_group)
+print(covid_survey_summary_stats)
+
+# Step 7: Label response and explanatory variables for clarity
+response_labels <- c(
+  "resp_safety" = "Based on my understanding, I believe the vaccine is safe",
+  "resp_confidence_science" = "I am confident in the scientific vetting process for the new COVID vaccines",
+  "resp_feel_safe_at_work" = "Getting the vaccine will make me feel safer at work",
+  "resp_will_recommend" = "I will recommend the vaccine to family, friends, and community members",
+  "resp_trust_info" = "I trust the information that I have received about the vaccines",
+  "resp_concern_safety" = "I am concerned about the safety and side effects of the vaccine"
+)
+
+covid_survey_summary_stats$response <- response_labels[covid_survey_summary_stats$response]
+
+explanatory_prompts <- c(
+  "All" = "All",
+  "exp_age_bin" = "Age",
+  "exp_gender" = "Gender",
+  "exp_race" = "Race",
+  "exp_ethnicity" = "Ethnicity",
+  "exp_profession" = "Profession",
+  "exp_already_vax" = "Had COVID vaccine",
+  "exp_flu_vax" = "Had flu vaccine this year"
+)
+
+covid_survey_summary_stats$explanatory <- explanatory_prompts[covid_survey_summary_stats$explanatory]
+
+covid_survey_summary_stats <- covid_survey_summary_stats |>
+  mutate(explanatory = fct_relevel(explanatory, "All", "Age", "Gender", "Race", "Ethnicity", "Profession", "Had COVID vaccine", "Had flu vaccine this year"))
+
+covid_survey_summary_stats$explanatory_value <- fct_relevel(
+  covid_survey_summary_stats$explanatory_value,
+  "<20", "21-25", "26-30", ">30"
+)
+
+# Step 8: Plot the data with detailed formatting
+ggplot(covid_survey_summary_stats) +
+  geom_point(aes(x = mean, y = explanatory_value, size = .3)) +
+  geom_errorbar(aes(y = explanatory_value, xmin = low, xmax = high), width = 0.2, size = .9) +
+  facet_grid(explanatory ~ response, scale = "free", labeller = label_wrap_gen(width = 20, multi_line = TRUE)) +
+  labs(
+    x = "Mean Likert score\n(Error bars range from 10th to 90th percentile)",
+    y = NULL
+  ) +
+  theme_minimal() +
+  theme(
+    legend.position = "none",
+    strip.text.y = element_text(angle = 0, size = 18),
+    strip.text.x = element_text(size = 18, lineheight = 0.5),
+    panel.grid = element_blank(),
+    strip.background = element_rect(fill = "gray90", color = "black", size = 0.2),
+    panel.spacing = unit(0.04, "lines"),
+    axis.text.x = element_text(size = 20),
+    axis.text.y = element_text(size = 20),
+    axis.title = element_text(size = 20, lineheight = 0.4)
+  )
+```
+
+## 4 - COVID survey - re-reconstruct
+
+```{r}
+#| label: Question 4
+#| fig-width: 25
+#| fig-height: 20
+
+
+# Calculate refined summary statistics for each group with different quantiles
+refined_group_stats <- covid_survey_longer |>
+  group_by(explanatory, explanatory_value, response) |>
+  summarise(
+    mean = round(mean(response_value, na.rm = TRUE), 2),
+    low = quantile(response_value, probs = 0.25, na.rm = TRUE),
+    high = quantile(response_value, probs = 0.75, na.rm = TRUE),
+    .groups = "keep"
+  ) |>
+  arrange(explanatory)
+
+# Display the refined group statistics
+refined_group_stats
+
+# Calculate refined summary statistics for all responses and display
+refined_overall_stats <- covid_survey_longer |>
+  group_by(response) |>
+  summarise(
+    mean = round(mean(response_value, na.rm = TRUE), 2),
+    low = quantile(response_value, probs = 0.25, na.rm = TRUE),
+    high = quantile(response_value, probs = 0.75, na.rm = TRUE),
+    explanatory = "All",
+    explanatory_value = as.factor(""),
+    .groups = "keep"
+  )
+
+# Display the refined overall statistics
+refined_overall_stats
+
+# Merge refined group and overall statistics for comprehensive analysis
+combined_refined_stats <- bind_rows(refined_overall_stats, refined_group_stats)
+
+# Assign more descriptive labels for responses
+response_labels_updated = c(
+  "resp_safety" = "Based on my understanding, I believe the vaccine is safe",
+  "resp_confidence_science" = "I am confident in the scientific vetting process for the new COVID vaccines",
+  "resp_feel_safe_at_work" = "Getting the vaccine will make me feel safer at work",
+  "resp_will_recommend" = "I will recommend the vaccine to family, friends, and community members",
+  "resp_trust_info" = "I trust the information that I have received about the vaccines",
+  "resp_concern_safety" = "I am concerned about the safety and side effects of the vaccine"
+)
+
+combined_refined_stats$response <- response_labels_updated[combined_refined_stats$response]
+
+# Assign more descriptive labels for explanatory variables
+explanatory_labels_updated <- c(
+  "All" = "All",
+  "exp_age_bin" = "Age",
+  "exp_gender" = "Gender",
+  "exp_race" = "Race",
+  "exp_ethnicity" = "Ethnicity",
+  "exp_profession" = "Profession",
+  "exp_already_vax" = "Had COVID vaccine",
+  "exp_flu_vax" = "Had flu vaccine this year"
+)
+
+combined_refined_stats$explanatory <- explanatory_labels_updated[combined_refined_stats$explanatory]
+
+# Reorder levels for better data presentation
+combined_refined_stats <- combined_refined_stats |>
+  mutate(
+    explanatory = fct_relevel(explanatory, "All", "Age", "Gender", "Race", "Ethnicity", "Profession", "Had COVID vaccine", "Had flu vaccine this year"),
+    explanatory_value = fct_relevel(explanatory_value, "<20", "21-25", "26-30", ">30")
+  )
+
+# Visualize the data with enhanced formatting
+ggplot(combined_refined_stats) +
+  geom_point(aes(x = mean, y = explanatory_value)) +
+  geom_errorbar(aes(y = explanatory_value, xmin = low, xmax = high), width = 0.2, size = 0.5) +
+  facet_grid(explanatory ~ response, scale = "free", labeller = label_wrap_gen(width = 18, multi_line = TRUE)) +
+  labs(
+    x = "Mean Likert score\n(Error bars range from 25th to 75th percentile)",
+    y = NULL
+  ) +
+  theme_minimal() +
+  theme(
+    strip.text.x = element_text(angle = 0, size = 10),
+    strip.text.y = element_text(angle = 0, size = 10),
+    panel.grid = element_blank(),
+    strip.background = element_rect(fill = "gray90", color = "black", size = 0.2),
+    panel.spacing = unit(0.05, "lines"),
+    axis.text.x = element_text(size = 12, lineheight = 0.6),
+    axis.text.y = element_text(size = 12)
+  )
+```
+
+## 5 - COVID survey - another view
+
+```{r}
+#| label: Question 5 
+#| fig-width: 10
+#| fig-height: 8
+
+# Modify response values for more intuitive visualization
+enhanced_covid_survey_data <- covid_survey_longer %>%
+  mutate(
+    response_value = case_when(
+      response_value == 1 ~ "Strongly agree",
+      response_value == 2 ~ "Somewhat agree",
+      response_value == 3 ~ "Neither agree nor disagree",
+      response_value == 4 ~ "Somewhat disagree",
+      response_value == 5 ~ "Strongly disagree",
+      TRUE ~ as.character(response_value)  # Retain original for other values
+    )
+  )
+
+# Compute counts of each response type and derive percentages
+response_distribution <- enhanced_covid_survey_data %>%
+  filter(!is.na(response_value)) %>%
+  group_by(response, response_value) %>%
+  summarize(count = n(), .groups = 'drop')
+
+response_proportions <- response_distribution %>%
+  group_by(response) %>%
+  mutate(percentage = (count / sum(count)) * 100) %>%
+  ungroup()
+
+# Prepare data for diverging bar chart with directionality
+diverging_data <- response_proportions %>%
+  mutate(
+    direction = case_when(
+      response_value %in% c("Strongly disagree", "Somewhat disagree") ~ "Negative",
+      response_value %in% c("Strongly agree", "Somewhat agree") ~ "Positive",
+      response_value == "Neither agree nor disagree" ~ "Neutral"
+    ),
+    percentage = if_else(direction == "Negative", -percentage, percentage)
+  )
+diverging_data <- diverging_data %>%
+  mutate(
+    response = case_when(
+      response == "resp_will_recommend" ~ "I will recommend the vaccine to family, friends, and community members",
+      response == "resp_trust_info" ~ "I trust the information that I have received about the vaccines",
+      response == "resp_safety" ~ "Based on my understanding, I believe the vaccine is safe",
+      response == "resp_feel_safe_at_work" ~ "Getting the vaccine will make me feel safer at work",
+      response == "resp_confidence_science" ~ "I am confident in the scientific vetting process for the new COVID vaccines",
+      response == "resp_concern_safety" ~ "I am concerned about the safety and side effects of the vaccine",
+      TRUE ~ response  # Keep original if no match
+    ),
+    response = str_wrap(response, width = 25)
+  )
+
+# Visualize responses with a diverging bar chart
+ggplot(diverging_data, aes(x = percentage, y = response, fill = response_value)) +
+  geom_bar(stat = "identity", position = "stack", width = 0.7) +
+  scale_fill_manual(values = c("Strongly disagree" = "#D73027", "Somewhat disagree" = "#FC8D59",
+                               "Neither agree nor disagree" = "#FEE08B", "Somewhat agree" = "#91BFDB", "Strongly agree" = "#1A9850")) +
+  labs(
+    title = "Diverging Bar Chart of COVID Survey Responses",
+    x = "Percentage",
+    y = NULL,
+    fill = "Response Category"
+  ) +
+  theme_minimal()
+
+# Visualize responses with a 100% stacked bar chart
+ggplot(diverging_data, aes(x = response, y = percentage, fill = response_value)) +
+  geom_bar(stat = "identity", position = "fill", width = 0.7) +
+  scale_fill_manual(values = c("Strongly disagree" = "#D73027", "Somewhat disagree" = "#FC8D59",
+                               "Neither agree nor disagree" = "#FEE08B", "Somewhat agree" = "#91BFDB", "Strongly agree" = "#1A9850")) +
+  labs(
+    title = "100% Stacked Bar Chart of COVID Survey Responses",
+    x = NULL,
+    y = "Percentage",
+    fill = "Response Category"
+  ) +
+  theme_minimal() +
+  scale_y_continuous(labels = scales::percent) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+#### Remarks on two graphs
+
+\
+\
+The diverging bar chart makes it simpler to see patterns in agreement and disagreement.\
+\
+Compared to the 100% Bar Chart, the diverging chart makes it easier to distinguish between positive and negative attitudes.\
+\
+The 100% stacked bar chart emphasises proportions and contrasts the balance of responses across statements more successfully.
+<<<<<<< HEAD
+=======
+
+>>>>>>> ff7e1c6d2e67268ba886ebfbea1581d1ae908e86
